@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>分区抢购 | 期结束结算</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f5f7fb; color: #1e293b; line-height: 1.4; }
+        .login-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex; align-items: center; justify-content: center; z-index: 1000;
+        }
+        .login-card {
+            background: white; width: 85%; max-width: 340px; border-radius: 48px;
+            padding: 32px 24px 40px; text-align: center; animation: fadeInUp 0.4s ease;
+        }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .login-icon { font-size: 56px; color: #f97316; margin-bottom: 16px; }
+        .log-text-only { font-size: 28px; font-weight: 800; background: linear-gradient(135deg, #f97316, #f59e0b); background-clip: text; -webkit-background-clip: text; color: transparent; margin-bottom: 24px; }
+        .tab-buttons { display: flex; gap: 12px; margin-bottom: 24px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
+        .tab-btn { flex: 1; background: none; border: none; font-size: 16px; font-weight: 600; padding: 8px 0; color: #94a3b8; cursor: pointer; }
+        .tab-btn.active { color: #f97316; border-bottom: 2px solid #f97316; }
+        .input-group { margin-bottom: 20px; text-align: left; }
+        .input-group label { font-size: 13px; font-weight: 600; color: #334155; display: block; margin-bottom: 6px; }
+        .input-group input { width: 100%; padding: 14px 16px; border: 1.5px solid #e2e8f0; border-radius: 32px; font-size: 15px; background: #fefefe; }
+        .input-group input:focus { border-color: #f97316; outline: none; box-shadow: 0 0 0 3px rgba(249,115,22,0.1); }
+        .action-btn { background: linear-gradient(135deg, #f97316, #f59e0b); border: none; width: 100%; padding: 14px; border-radius: 40px; color: white; font-weight: 700; font-size: 16px; cursor: pointer; margin-top: 12px; }
+        .error-msg { color: #dc2626; font-size: 12px; margin-top: 12px; min-height: 32px; }
+        .invite-tip { font-size: 12px; color: #64748b; margin-top: 8px; text-align: left; background: #f8fafc; padding: 8px 12px; border-radius: 16px; }
+        .app-container { max-width: 480px; margin: 0 auto; background: white; min-height: 100vh; position: relative; display: flex; flex-direction: column; }
+        .hidden-main { display: none; }
+        .main-content { flex: 1; overflow-y: auto; padding-bottom: 70px; }
+        .view { display: none; animation: fadeIn 0.25s ease; }
+        .view.active-view { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        .header-log { padding: 20px 20px 8px; display: flex; justify-content: space-between; border-bottom: 1px solid #f0f2f5; }
+        .log-area { display: flex; align-items: center; gap: 8px; }
+        .log-icon { background: linear-gradient(135deg, #ff7e5e, #feb47b); width: 36px; height: 36px; border-radius: 16px; display: flex; align-items: center; justify-content: center; color: white; font-size: 20px; }
+        .log-text { font-size: 24px; font-weight: 700; background: linear-gradient(135deg, #2c3e50, #3498db); background-clip: text; -webkit-background-clip: text; color: transparent; }
+        .badge-tip { background: #fef3c7; padding: 4px 10px; border-radius: 30px; font-size: 11px; font-weight: 500; color: #b45309; }
+        .activity-card { background: linear-gradient(105deg, #eef2ff, #e0e7ff); margin: 16px 20px 24px; border-radius: 28px; padding: 18px 20px; display: flex; justify-content: space-between; }
+        .activity-text h3 { font-size: 18px; font-weight: 700; color: #1e3a8a; margin-bottom: 6px; }
+        .activity-text p { font-size: 13px; color: #3b4e6e; }
+        .activity-icon { background: white; width: 48px; height: 48px; border-radius: 30px; display: flex; align-items: center; justify-content: center; font-size: 28px; color: #f97316; }
+        .category-tabs { display: flex; gap: 8px; padding: 8px 20px 12px; overflow-x: auto; background: white; border-bottom: 1px solid #f0f2f5; white-space: nowrap; }
+        .cat-btn { flex-shrink: 0; padding: 8px 20px; border-radius: 40px; background: #f1f5f9; font-size: 14px; font-weight: 600; color: #475569; cursor: pointer; border: none; }
+        .cat-btn.active { background: #f97316; color: white; }
+        .section-title { font-size: 16px; font-weight: 600; padding: 12px 20px 6px; display: flex; align-items: center; gap: 8px; background: white; }
+        .period-number { background: #f97316; color: white; padding: 2px 12px; border-radius: 40px; font-size: 15px; font-weight: 700; font-family: monospace; }
+        .goods-list { padding: 4px 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+        .goods-card { background: white; border-radius: 24px; display: flex; gap: 14px; padding: 14px; border: 1px solid #f0f0f0; }
+        .card-img { width: 80px; height: 80px; background: #f1f5f9; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 36px; color: #ff8c42; }
+        .card-info { flex: 1; }
+        .goods-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
+        .goods-title span { background: #f1f5f9; font-size: 12px; padding: 2px 8px; border-radius: 20px; color: #475569; }
+        .goods-desc { font-size: 12px; color: #5b6e8c; margin-bottom: 8px; display: flex; gap: 10px; }
+        .price-row { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+        .price { font-weight: 700; color: #f43f5e; font-size: 16px; }
+        .snatch-btn { background: linear-gradient(135deg, #ff8c42, #ff5e3a); border: none; color: white; font-weight: 600; font-size: 13px; padding: 6px 16px; border-radius: 40px; cursor: pointer; }
+        .card-countdown { display: flex; align-items: center; gap: 6px; background: #fef9e6; padding: 4px 12px; border-radius: 40px; font-size: 14px; font-weight: 700; font-family: monospace; color: #e67e22; border: 1px solid #ffe0b5; margin-top: 8px; width: fit-content; margin-left: auto; }
+        .countdown-number { background: #2d3e50; color: #ffdd99; padding: 2px 8px; border-radius: 30px; font-size: 15px; }
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; max-width: 480px; margin: 0 auto; background: rgba(255,255,255,0.96); backdrop-filter: blur(20px); display: flex; justify-content: space-around; padding: 10px 20px 22px; border-top: 1px solid #eef2f6; z-index: 20; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; color: #94a3b8; cursor: pointer; padding: 4px 12px; border-radius: 40px; }
+        .nav-item i { font-size: 22px; }
+        .nav-item.active { color: #f97316; background: #fff4ed; }
+        .profile-container, .sub-page { padding: 28px 20px 20px; }
+        .sub-page { display: none; }
+        .sub-page.active-page { display: block; }
+        .page-header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; border-bottom: 1px solid #f0f2f5; padding-bottom: 12px; }
+        .back-btn { background: #fff0e6; border: none; font-size: 24px; width: 36px; height: 36px; border-radius: 50%; color: #f97316; cursor: pointer; }
+        .page-title { font-size: 20px; font-weight: 700; }
+        .order-list { display: flex; flex-direction: column; gap: 12px; }
+        .order-item { background: #f8fafc; border-radius: 20px; padding: 12px 16px; border: 1px solid #eef2ff; }
+        .order-name { font-weight: 700; font-size: 15px; }
+        .order-meta { font-size: 12px; color: #5b6e8c; margin-top: 6px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+        .order-status { font-weight: 600; padding: 2px 10px; border-radius: 20px; font-size: 11px; }
+        .status-success { background: #e0f2e9; color: #0e7c4a; }
+        .status-fail { background: #fee9e6; color: #c2410c; }
+        .status-pending { background: #fff0db; color: #e67e22; }
+        .empty-orders { text-align: center; padding: 40px 0; color: #94a3b8; }
+        .bank-form { background: white; border-radius: 28px; padding: 20px; }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+        .form-group input { width: 100%; padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 24px; }
+        .save-btn { background: #f97316; color: white; border: none; width: 100%; padding: 12px; border-radius: 40px; font-weight: 700; cursor: pointer; }
+        .bank-info { background: #f1f5f9; border-radius: 20px; padding: 16px; margin-top: 0; font-size: 14px; }
+        .profile-header { background: linear-gradient(145deg, #fff9f0, white); border-radius: 32px; padding: 24px 20px; text-align: center; border: 1px solid #fff0e0; margin-bottom: 24px; }
+        .avatar { width: 80px; height: 80px; background: #ffedd5; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; font-size: 44px; color: #f97316; }
+        .nickname { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+        .balance-amount { font-weight: 700; color: #f97316; font-size: 18px; }
+        .balance-withdraw { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 8px; }
+        .withdraw-btn { background: #f97316; color: white; border: none; padding: 6px 16px; border-radius: 40px; font-size: 13px; cursor: pointer; }
+        .profile-menu { background: white; border-radius: 28px; padding: 8px 0; border: 1px solid #f0f2f5; }
+        .menu-item { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-bottom: 1px solid #f1f1f1; font-size: 15px; font-weight: 500; color: #2d3e5f; cursor: pointer; }
+        .menu-item:last-child { border-bottom: none; }
+        .menu-item i { width: 24px; color: #f97316; font-size: 18px; }
+        .logout-item { color: #dc2626; }
+        .logout-item i { color: #dc2626; }
+        .version-info { margin-top: 28px; text-align: center; font-size: 12px; color: #b9c2d0; }
+        .withdraw-list { display: flex; flex-direction: column; gap: 12px; }
+        .withdraw-item { background: #f8fafc; border-radius: 20px; padding: 12px; border: 1px solid #eef2ff; }
+        .withdraw-info { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px; flex-wrap: wrap; }
+        .withdraw-status { font-weight: 600; padding: 2px 8px; border-radius: 20px; font-size: 11px; }
+        .status-pending { background: #fff0db; color: #e67e22; }
+        .status-approved { background: #e0f2e9; color: #0e7c4a; }
+        .status-rejected { background: #fee9e6; color: #c2410c; }
+        .fail-reason { font-size: 11px; color: #dc2626; margin-top: 4px; }
+        /* 提现弹窗样式 - 优化美观，无全部提现按钮 */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            backdrop-filter: blur(4px);
+        }
+        .withdraw-modal .modal-content {
+            width: 85%;
+            max-width: 340px;
+            background: white;
+            border-radius: 36px;
+            padding: 28px 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            text-align: center;
+        }
+        .modal-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 24px;
+            letter-spacing: -0.3px;
+        }
+        .amount-input-wrapper {
+            margin-bottom: 28px;
+        }
+        .amount-input-wrapper input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 48px;
+            font-size: 18px;
+            font-weight: 500;
+            text-align: center;
+            background: #fefefe;
+            transition: all 0.2s;
+        }
+        .amount-input-wrapper input:focus {
+            border-color: #f97316;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(249,115,22,0.1);
+        }
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+        .modal-btn {
+            flex: 1;
+            padding: 12px 16px;
+            border-radius: 48px;
+            font-weight: 600;
+            font-size: 16px;
+            border: none;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .modal-btn.confirm {
+            background: #f97316;
+            color: white;
+            box-shadow: 0 2px 8px rgba(249,115,22,0.3);
+        }
+        .modal-btn.confirm:active {
+            transform: scale(0.97);
+            background: #e8592c;
+        }
+        .modal-btn.cancel {
+            background: #f1f5f9;
+            color: #475569;
+        }
+        .modal-btn.cancel:active {
+            transform: scale(0.97);
+            background: #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+<div id="loginOverlay" class="login-overlay">
+    <div class="login-card">
+        <div class="login-icon"><i class="fas fa-store"></i></div>
+        <div class="log-text-only">Log</div>
+        <div class="tab-buttons">
+            <button class="tab-btn active" id="tabLoginBtn">登录</button>
+            <button class="tab-btn" id="tabRegisterBtn">注册</button>
+        </div>
+        <div id="loginFormContainer" class="form-container">
+            <div class="input-group"><label>用户名</label><input type="text" id="loginUsername" placeholder="请输入用户名"></div>
+            <div class="input-group"><label>密码</label><input type="password" id="loginPassword" placeholder="请输入密码"></div>
+            <button class="action-btn" id="doLoginBtn">登 录</button>
+            <div id="loginErrorMsg" class="error-msg"></div>
+        </div>
+        <div id="registerFormContainer" class="form-container" style="display: none;">
+            <div class="input-group"><label>用户名</label><input type="text" id="regUsername" placeholder="4-16位字母数字"></div>
+            <div class="input-group"><label>密码</label><input type="password" id="regPassword" placeholder="至少6位"></div>
+            <div class="input-group"><label>邀请码</label><input type="text" id="regInviteCode" placeholder="请输入邀请码"></div>
+            <button class="action-btn" id="doRegisterBtn">注 册</button>
+            <div id="registerErrorMsg" class="error-msg"></div>
+            <div class="invite-tip">💡 邀请码由VIP会员提供，没有邀请码无法注册</div>
+        </div>
+    </div>
+</div>
+
+<div id="appContainer" class="app-container hidden-main">
+    <div class="main-content">
+        <!-- 首页 -->
+        <div id="homeView" class="view active-view">
+            <div class="header-log"><div class="log-area"><div class="log-icon"><i class="fas fa-store"></i></div><div class="log-text">Log</div></div><div class="badge-tip"><i class="fas fa-tag"></i> 限时抢购</div></div>
+            <div class="activity-card"><div class="activity-text"><h3><i class="fas fa-fire"></i> 活动内容介绍</h3><p>无</p></div><div class="activity-icon"><i class="fas fa-gift"></i></div></div>
+            <div class="category-tabs" id="categoryTabs">
+                <button class="cat-btn active" data-cat="beauty">💄 美妆区</button>
+                <button class="cat-btn" data-cat="elec">📱 电子区</button>
+                <button class="cat-btn" data-cat="digital">🎧 数码区</button>
+                <button class="cat-btn" data-cat="luxury">💎 奢侈品区</button>
+            </div>
+            <div class="section-title"><i class="fas fa-chart-line"></i><span>当前活动期数</span><span class="period-number" id="dynamicPeriodCode">00000000</span><i class="fas fa-sync-alt" style="margin-left: auto; opacity: 0.6;"></i></div>
+            <div id="goodsContainer" class="goods-list"></div>
+        </div>
+        <!-- 我的页面 -->
+        <div id="profileView" class="view">
+            <div id="profileMainPanel" class="profile-container">
+                <div class="profile-header">
+                    <div class="avatar"><i class="fas fa-user-astronaut"></i></div>
+                    <div class="nickname" id="userNickname">id</div>
+                    <div class="balance-withdraw">
+                        <span>账户余额：<span id="profileBalance" class="balance-amount">0</span> 元</span>
+                        <button class="withdraw-btn" id="withdrawActionBtn">提现</button>
+                    </div>
+                </div>
+                <div class="profile-menu">
+                    <div class="menu-item" id="myOrdersBtn"><i class="fas fa-shopping-bag"></i> <span>我的订单</span><i class="fas fa-chevron-right" style="margin-left: auto;"></i></div>
+                    <div class="menu-item" id="bankCardBtn"><i class="fas fa-heart"></i> <span>银行卡信息</span><i class="fas fa-chevron-right" style="margin-left: auto;"></i></div>
+                    <div class="menu-item" id="withdrawRecordBtn"><i class="fas fa-history"></i> <span>提现记录</span><i class="fas fa-chevron-right" style="margin-left: auto;"></i></div>
+                    <div class="menu-item" id="customerServiceBtn"><i class="fas fa-headset"></i> <span>客服中心</span><i class="fas fa-chevron-right" style="margin-left: auto;"></i></div>
+                    <div class="menu-item logout-item" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> <span>退出登录</span><i class="fas fa-chevron-right" style="margin-left: auto;"></i></div>
+                </div>
+                <div class="version-info"><i class="far fa-heart"></i> 品质生活</div>
+            </div>
+            <div id="orderHistoryPage" class="sub-page"><div class="page-header"><button class="back-btn" id="backFromOrders"><i class="fas fa-arrow-left"></i></button><span class="page-title">我的订单</span></div><div id="orderListContainer" class="order-list"></div></div>
+            <div id="bankCardPage" class="sub-page"><div class="page-header"><button class="back-btn" id="backFromBank"><i class="fas fa-arrow-left"></i></button><span class="page-title">银行卡信息</span></div><div id="bankFormContainer" class="bank-form"><div class="form-group"><label>持卡人姓名</label><input type="text" id="cardName" placeholder="请输入真实姓名"></div><div class="form-group"><label>银行名称</label><input type="text" id="bankName" placeholder="例：中国银行"></div><div class="form-group"><label>银行卡号</label><input type="text" id="cardNumber" placeholder="16-19位数字"></div><div class="form-group"><label>手机号码</label><input type="tel" id="phoneNumber" placeholder="预留手机号"></div><button class="save-btn" id="saveBankCard">保存银行卡</button></div><div id="bankCardDisplay" class="bank-info" style="display: none;"></div></div>
+            <div id="withdrawRecordPage" class="sub-page"><div class="page-header"><button class="back-btn" id="backFromWithdrawRecord"><i class="fas fa-arrow-left"></i></button><span class="page-title">提现记录</span></div><div id="withdrawListContainer" class="withdraw-list"></div></div>
+        </div>
+    </div>
+    <div class="bottom-nav"><div class="nav-item active" data-nav="home"><i class="fas fa-home"></i><span>首页</span></div><div class="nav-item" data-nav="profile"><i class="fas fa-user"></i><span>我的</span></div></div>
+</div>
+
+<script>
+    // ======================== 返利比例配置 ========================
+    const REBATE_RATES = { beauty: 0.10, elec: 0.15, digital: 0.20, luxury: 0.30 };
+    
+    // ======================== 全局数据 ========================
+    let users = [];
+    let periodSuccessMap = { beauty: {}, elec: {}, digital: {}, luxury: {} };
+    
+    function loadGlobalData() {
+        const storedUsers = localStorage.getItem('registeredUsers');
+        if (storedUsers) users = JSON.parse(storedUsers);
+        else users = [];
+        const storedPeriod = localStorage.getItem('periodSuccessMap');
+        if (storedPeriod) periodSuccessMap = JSON.parse(storedPeriod);
+        else periodSuccessMap = { beauty: {}, elec: {}, digital: {}, luxury: {} };
+    }
+    function saveUsers() { localStorage.setItem('registeredUsers', JSON.stringify(users)); }
+    function savePeriodMap() { localStorage.setItem('periodSuccessMap', JSON.stringify(periodSuccessMap)); }
+    
+    // 用户独立数据
+    function getUserStorageKey(user, suffix) { return `user_${user}_${suffix}`; }
+    function getUserBalance(user) { const b = localStorage.getItem(getUserStorageKey(user, 'balance')); return b !== null ? parseFloat(b) : 128000; }
+    function setUserBalance(user, balance) { localStorage.setItem(getUserStorageKey(user, 'balance'), balance); }
+    function getUserOrders(user) { const o = localStorage.getItem(getUserStorageKey(user, 'orders')); return o ? JSON.parse(o) : []; }
+    function setUserOrders(user, orders) { localStorage.setItem(getUserStorageKey(user, 'orders'), JSON.stringify(orders)); }
+    function getUserBank(user) { const b = localStorage.getItem(getUserStorageKey(user, 'bank')); return b ? JSON.parse(b) : { name: '', bank: '', cardNo: '', mobile: '' }; }
+    function setUserBank(user, bank) { localStorage.setItem(getUserStorageKey(user, 'bank'), JSON.stringify(bank)); }
+    function getUserRemark(user) { return localStorage.getItem(`user_${user}_remark`) || ''; }
+    function setUserRemark(user, remark) { localStorage.setItem(`user_${user}_remark`, remark); }
+    function getUserWithdrawals(user) { const w = localStorage.getItem(getUserStorageKey(user, 'withdrawals')); return w ? JSON.parse(w) : []; }
+    function setUserWithdrawals(user, withdrawals) { localStorage.setItem(getUserStorageKey(user, 'withdrawals'), JSON.stringify(withdrawals)); }
+    
+    let currentUser = null;
+    let currentUserBalance = 128000;
+    let currentUserOrders = [];
+    let currentUserBank = { name: '', bank: '', cardNo: '', mobile: '' };
+    let currentUserWithdrawals = [];
+    
+    function loadCurrentUserData() {
+        if (!currentUser) return;
+        currentUserBalance = getUserBalance(currentUser);
+        currentUserOrders = getUserOrders(currentUser);
+        currentUserBank = getUserBank(currentUser);
+        currentUserWithdrawals = getUserWithdrawals(currentUser);
+    }
+    function saveCurrentUserData() {
+        if (!currentUser) return;
+        setUserBalance(currentUser, currentUserBalance);
+        setUserOrders(currentUser, currentUserOrders);
+        setUserBank(currentUser, currentUserBank);
+        setUserWithdrawals(currentUser, currentUserWithdrawals);
+    }
+    function updateBalanceDisplay() { 
+        const span = document.getElementById('profileBalance');
+        if (span) span.innerText = currentUserBalance.toLocaleString();
+        saveCurrentUserData();
+    }
+    
+    // 提现失败自动退款：遍历提现记录，对状态为 rejected 且未退款（refunded 标记）的记录进行退款
+    function refundFailedWithdrawals() {
+        let refunded = false;
+        for (let i = 0; i < currentUserWithdrawals.length; i++) {
+            const w = currentUserWithdrawals[i];
+            if (w.status === 'rejected' && !w.refunded) {
+                currentUserBalance += w.amount;
+                w.refunded = true;
+                refunded = true;
+            }
+        }
+        if (refunded) {
+            updateBalanceDisplay();
+            saveCurrentUserData();
+        }
+    }
+    
+    // 订单状态显示
+    function getOrderDisplayStatus(order) {
+        if (order.settled === true) {
+            if (order.isSuccess === true) return { text: "抢购成功", className: "status-success" };
+            else return { text: "抢购失败", className: "status-fail" };
+        } else {
+            return { text: "抢购中", className: "status-pending" };
+        }
+    }
+    
+    // 添加订单记录
+    function addOrderRecord(goodsName, priceStr, numericPrice, periodCode, remainTimeStr, category) {
+        currentUserOrders.unshift({
+            id: Date.now() + Math.random(),
+            name: goodsName,
+            price: priceStr,
+            numeric: numericPrice,
+            periodCode,
+            remain: remainTimeStr,
+            category,
+            settled: false,
+            isSuccess: false,
+            rebateAmount: 0
+        });
+        if (currentUserOrders.length > 100) currentUserOrders.pop();
+        saveCurrentUserData();
+    }
+    
+    // 结算指定期数
+    function settlePeriod(periodCode) {
+        let anyUpdated = false;
+        for (let order of currentUserOrders) {
+            if (order.settled === false && order.periodCode === periodCode) {
+                const isSuccess = periodSuccessMap[order.category] && periodSuccessMap[order.category][periodCode] === true;
+                order.settled = true;
+                order.isSuccess = isSuccess;
+                const rebateRate = REBATE_RATES[order.category] || 0;
+                const rebateAmount = order.numeric * rebateRate;
+                order.rebateAmount = rebateAmount;
+                if (isSuccess) {
+                    currentUserBalance += rebateAmount;
+                } else {
+                    currentUserBalance += order.numeric;
+                }
+                anyUpdated = true;
+            }
+        }
+        if (anyUpdated) {
+            updateBalanceDisplay();
+            saveCurrentUserData();
+            if (document.getElementById('orderHistoryPage').classList.contains('active-page')) {
+                renderOrders();
+            }
+        }
+    }
+    
+    // 渲染订单列表
+    function renderOrders() {
+        const container = document.getElementById('orderListContainer');
+        if (!container) return;
+        if (currentUserOrders.length === 0) { container.innerHTML = '<div class="empty-orders">暂无抢购记录</div>'; return; }
+        container.innerHTML = currentUserOrders.map(order => {
+            const status = getOrderDisplayStatus(order);
+            return `<div class="order-item">
+                <div class="order-name">${escapeHtml(order.name)}</div>
+                <div class="order-meta">
+                    <span>💰 ${order.price}</span>
+                    <span class="order-status ${status.className}">${status.text}</span>
+                </div>
+                <div style="font-size:11px; margin-top:6px;">
+                    期数: ${order.periodCode} | 区域: ${order.category==='beauty'?'美妆区':order.category==='elec'?'电子区':order.category==='digital'?'数码区':'奢侈品区'}
+                </div>
+            </div>`;
+        }).join('');
+    }
+    
+    // 提现功能 - 弹窗输入金额，输入框默认填充全部余额
+    function requestWithdraw() {
+        if (!currentUserBank.name || !currentUserBank.bank || !currentUserBank.cardNo || !currentUserBank.mobile) {
+            alert('请先绑定银行卡再进行提现');
+            return;
+        }
+        if (currentUserBalance <= 0) {
+            alert('余额不足，无法提现');
+            return;
+        }
+        showWithdrawModal();
+    }
+    
+    function showWithdrawModal() {
+        // 默认填充全部余额
+        const defaultAmount = currentUserBalance.toFixed(2);
+        const modalHtml = `
+            <div class="modal withdraw-modal" id="withdrawModal">
+                <div class="modal-content">
+                    <div class="modal-title">提现金额</div>
+                    <div class="amount-input-wrapper">
+                        <input type="number" id="withdrawAmount" step="0.01" min="0.01" placeholder="输入金额" value="${defaultAmount}">
+                    </div>
+                    <div class="modal-buttons">
+                        <button class="modal-btn cancel" id="cancelWithdraw">取消</button>
+                        <button class="modal-btn confirm" id="confirmWithdraw">确认提现</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+        const modal = document.getElementById('withdrawModal');
+        const amountInput = document.getElementById('withdrawAmount');
+        // 取消
+        document.getElementById('cancelWithdraw').addEventListener('click', () => modal.remove());
+        // 确认提现
+        document.getElementById('confirmWithdraw').addEventListener('click', () => {
+            let amount = parseFloat(amountInput.value);
+            if (isNaN(amount) || amount <= 0) {
+                alert('请输入有效的提现金额');
+                return;
+            }
+            amount = Math.round(amount * 100) / 100;
+            if (amount > currentUserBalance) {
+                alert('提现金额不能超过当前余额');
+                return;
+            }
+            // 执行提现：扣款并生成记录
+            const now = new Date();
+            const timeStr = `${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()} ${now.getHours()}:${now.getMinutes()}:${now.getSeconds()}`;
+            const maskedCard = '**** **** **** ' + currentUserBank.cardNo.slice(-4);
+            const newRecord = { 
+                id: Date.now(), 
+                amount, 
+                time: timeStr, 
+                card: maskedCard, 
+                status: 'pending', 
+                failReason: '',
+                refunded: false 
+            };
+            currentUserBalance -= amount;
+            updateBalanceDisplay();
+            currentUserWithdrawals.unshift(newRecord);
+            saveCurrentUserData();
+            alert(`提现申请已提交，金额 ¥${amount.toFixed(2)}，请等待审核。`);
+            modal.remove();
+            if (document.getElementById('withdrawRecordPage').classList.contains('active-page')) {
+                renderWithdrawRecords();
+            }
+        });
+    }
+    
+    // 渲染提现记录（并在渲染前执行退款检测）
+    function renderWithdrawRecords() {
+        refundFailedWithdrawals();
+        const container = document.getElementById('withdrawListContainer');
+        if (!container) return;
+        if (currentUserWithdrawals.length === 0) { container.innerHTML = '<div class="empty-orders">暂无提现记录</div>'; return; }
+        container.innerHTML = currentUserWithdrawals.map(record => {
+            let statusText = '', statusClass = '';
+            if (record.status === 'pending') { statusText = '审核中'; statusClass = 'status-pending'; }
+            else if (record.status === 'approved') { statusText = '已完成'; statusClass = 'status-approved'; }
+            else if (record.status === 'rejected') { statusText = '已拒绝'; statusClass = 'status-rejected'; }
+            else { statusText = record.status; statusClass = ''; }
+            const failReasonHtml = (record.status === 'rejected' && record.failReason) ? `<div class="fail-reason">原因：${escapeHtml(record.failReason)}</div>` : '';
+            return `<div class="withdraw-item">
+                <div class="withdraw-info"><span>金额：¥${record.amount.toFixed(2)}</span><span>${record.time}</span></div>
+                <div class="withdraw-info"><span>银行卡：${record.card}</span><span class="withdraw-status ${statusClass}">${statusText}</span></div>
+                ${failReasonHtml}
+            </div>`;
+        }).join('');
+    }
+    
+    // 银行卡UI
+    function refreshBankUI() {
+        const form = document.getElementById('bankFormContainer');
+        const display = document.getElementById('bankCardDisplay');
+        const isBound = currentUserBank.name && currentUserBank.bank && currentUserBank.cardNo && currentUserBank.mobile;
+        if (isBound) {
+            form.style.display = 'none'; display.style.display = 'block';
+            display.innerHTML = `<strong>✅ 已绑定银行卡</strong><br>姓名：${escapeHtml(currentUserBank.name)}<br>银行：${escapeHtml(currentUserBank.bank)}<br>卡号：**** **** **** ${currentUserBank.cardNo.slice(-4)}<br>手机：${currentUserBank.mobile}<br><button id="rebindBtn" style="margin-top:12px; background:#f97316; border:none; padding:8px 16px; border-radius:30px; color:white;">重新绑定</button>`;
+            document.getElementById('rebindBtn')?.addEventListener('click', () => { currentUserBank = { name:'', bank:'', cardNo:'', mobile:'' }; saveCurrentUserData(); refreshBankUI(); });
+        } else { form.style.display = 'block'; display.style.display = 'none'; document.getElementById('cardName').value=''; document.getElementById('bankName').value=''; document.getElementById('cardNumber').value=''; document.getElementById('phoneNumber').value=''; }
+    }
+    function saveBankForm() {
+        const name = document.getElementById('cardName').value.trim();
+        const bank = document.getElementById('bankName').value.trim();
+        const cardNo = document.getElementById('cardNumber').value.trim();
+        const mobile = document.getElementById('phoneNumber').value.trim();
+        if (!name || !bank || !cardNo || !mobile) { alert('请完整填写所有信息'); return; }
+        if (!/^\d{10,19}$/.test(cardNo)) { alert('银行卡号应为10-19位数字'); return; }
+        if (!/^1[3-9]\d{9}$/.test(mobile)) { alert('手机号格式不正确'); return; }
+        currentUserBank = { name, bank, cardNo, mobile };
+        saveCurrentUserData();
+        refreshBankUI();
+        alert('银行卡绑定成功！');
+    }
+    
+    // 页面跳转
+    function showSubPage(pageId) {
+        document.getElementById('profileMainPanel').style.display = 'none';
+        document.getElementById('orderHistoryPage').classList.remove('active-page');
+        document.getElementById('bankCardPage').classList.remove('active-page');
+        document.getElementById('withdrawRecordPage').classList.remove('active-page');
+        if (pageId === 'orders') { renderOrders(); document.getElementById('orderHistoryPage').classList.add('active-page'); }
+        else if (pageId === 'bank') { refreshBankUI(); document.getElementById('bankCardPage').classList.add('active-page'); }
+        else if (pageId === 'withdraw') { renderWithdrawRecords(); document.getElementById('withdrawRecordPage').classList.add('active-page'); }
+    }
+    function backToMain() {
+        document.getElementById('profileMainPanel').style.display = 'block';
+        document.getElementById('orderHistoryPage').classList.remove('active-page');
+        document.getElementById('bankCardPage').classList.remove('active-page');
+        document.getElementById('withdrawRecordPage').classList.remove('active-page');
+    }
+    
+    // 时间逻辑与期数结算监控
+    let lastSettledPeriod = null;
+    function getBeijingDate() { const now=new Date(); return new Date(now.getTime() + (now.getTimezoneOffset()*60000) + 8*3600000); }
+    function getPeriodData() {
+        const beijing = getBeijingDate();
+        const year = beijing.getFullYear(), month = String(beijing.getMonth()+1).padStart(2,'0'), day = String(beijing.getDate()).padStart(2,'0');
+        const dateStr = String(year).slice(-2)+month+day;
+        const totalMinutes = beijing.getHours()*60 + beijing.getMinutes();
+        let periodIndex = Math.floor(totalMinutes/5);
+        const lastTwo = (periodIndex % 100).toString().padStart(2,'0');
+        const fullCode = dateStr+lastTwo;
+        const elapsedSeconds = (totalMinutes%5)*60 + beijing.getSeconds();
+        const remainSeconds = Math.max(0, 300 - elapsedSeconds);
+        return { fullCode, periodIndex, remainSeconds };
+    }
+    function getCurrentCountdownText() { const s = getPeriodData().remainSeconds; return `${Math.floor(s/60).toString().padStart(2,'0')}:${(s%60).toString().padStart(2,'0')}`; }
+    let lastPeriodIndex = -1;
+    function updatePeriodNumber() {
+        const span = document.getElementById('dynamicPeriodCode');
+        if(!span) return;
+        const data = getPeriodData();
+        span.innerText = data.fullCode;
+        if(lastPeriodIndex !== -1 && lastPeriodIndex !== data.periodIndex) { span.style.transform='scale(1.05)'; setTimeout(()=>span.style.transform='',200); }
+        lastPeriodIndex = data.periodIndex;
+    }
+    function updateAllCountdowns() { const txt=getCurrentCountdownText(); document.querySelectorAll('.countdown-number').forEach(s=>s.innerText=txt); }
+    function getCurrentPeriodCode() { return getPeriodData().fullCode; }
+    
+    let lastCheckPeriod = null;
+    function checkAndSettle() {
+        const currentPeriod = getCurrentPeriodCode();
+        if (lastCheckPeriod !== null && lastCheckPeriod !== currentPeriod) {
+            settlePeriod(lastCheckPeriod);
+        }
+        lastCheckPeriod = currentPeriod;
+    }
+    
+    // 抢购核心
+    function attemptPurchase(goodsName, priceStr, numericPrice, btnElement, category) {
+        const remainTimeStr = getCurrentCountdownText();
+        const periodCode = getPeriodData().fullCode;
+        if (currentUserBalance >= numericPrice) {
+            currentUserBalance -= numericPrice;
+            updateBalanceDisplay();
+            addOrderRecord(goodsName, priceStr, numericPrice, periodCode, remainTimeStr, category);
+            alert(`💰 已下单！\n商品：${goodsName}\n金额：${priceStr}\n当前余额：${currentUserBalance.toLocaleString()} 元\n\n期数结束后将自动结算，请耐心等待。`);
+            if (btnElement) { btnElement.style.transform='scale(0.95)'; setTimeout(()=>btnElement.style.transform='',150); }
+        } else {
+            alert(`❌ 余额不足！\n当前余额：${currentUserBalance.toLocaleString()} 元\n商品价格：${priceStr}`);
+        }
+    }
+    
+    // 商品渲染
+    const categories = { beauty:{name:"美妆区",prefix:"💄"}, elec:{name:"电子区",prefix:"📱"}, digital:{name:"数码区",prefix:"🎧"}, luxury:{name:"奢侈品区",prefix:"💎"} };
+    const baseProducts = [
+        { descNum:"123", price:"¥499", numericPrice:499, icon:"fa-bag-shopping", tag:"人气款" },
+        { descNum:"456", price:"¥5499", numericPrice:5499, icon:"fa-headphones", tag:"爆款" },
+        { descNum:"789", price:"¥13599", numericPrice:13599, icon:"fa-heartbeat", tag:"新品" },
+        { descNum:"111", price:"¥59999", numericPrice:59999, icon:"fa-mug-hot", tag:"限时" },
+        { descNum:"222", price:"¥89569", numericPrice:89569, icon:"fa-camera", tag:"独特珍藏" },
+        { descNum:"333", price:"¥120249", numericPrice:120249, icon:"fa-shoe-prints", tag:"运动" },
+        { descNum:"444", price:"¥3333328", numericPrice:3333328, icon:"fa-clock", tag:"精选" }
+    ];
+    function generateCategoryGoods(catKey) {
+        const cat = categories[catKey];
+        return baseProducts.map((prod, idx) => {
+            let title = `${cat.prefix} ${cat.name}·商品信息`;
+            if (idx === 4) title = `${cat.prefix} ${cat.name}·商品信自`;
+            return { ...prod, title };
+        });
+    }
+    const allGoodsMap = { beauty:generateCategoryGoods("beauty"), elec:generateCategoryGoods("elec"), digital:generateCategoryGoods("digital"), luxury:generateCategoryGoods("luxury") };
+    let currentCategory = "beauty";
+    function renderGoodsList() {
+        const container = document.getElementById('goodsContainer');
+        if(!container) return;
+        container.innerHTML = '';
+        allGoodsMap[currentCategory].forEach((item, idx) => {
+            const card = document.createElement('div'); card.className = 'goods-card';
+            card.innerHTML = `<div class="card-img"><i class="fas ${item.icon}"></i></div><div class="card-info"><div class="goods-title">${escapeHtml(item.title)} <span>${item.tag}</span></div><div class="goods-desc"><span>${item.descNum}</span><span style="font-size:10px;background:#f1f5f9;padding:2px 6px;border-radius:12px;">${idx+1}号商品</span></div><div class="price-row"><div class="price">${item.price} <small>起</small></div><button class="snatch-btn" data-goods="${escapeHtml(item.title)} (${item.descNum})" data-price="${item.price}" data-numeric="${item.numericPrice}" data-category="${currentCategory}"><i class="fas fa-bolt"></i> 抢购</button></div><div class="card-countdown"><i class="fas fa-hourglass-half"></i><span>下一期倒计时</span><span class="countdown-number">05:00</span></div></div>`;
+            container.appendChild(card);
+        });
+        document.querySelectorAll('.snatch-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const goodsName = btn.getAttribute('data-goods');
+                const priceStr = btn.getAttribute('data-price');
+                const numericPrice = parseInt(btn.getAttribute('data-numeric'),10);
+                const category = btn.getAttribute('data-category');
+                attemptPurchase(goodsName, priceStr, numericPrice, btn, category);
+            });
+        });
+        document.querySelectorAll('.goods-card').forEach(card => { if(card.querySelector('.goods-title')?.innerText.includes('商品信自')) card.style.borderLeft='4px solid #ffaa33'; });
+        const tip = document.createElement('div'); tip.style.cssText='text-align:center;font-size:11px;color:#b9c2d0;margin-top:12px;padding:8px'; tip.innerHTML='<i class="fas fa-stopwatch"></i> 无'; container.appendChild(tip);
+    }
+    
+    function initMyPageButtons() {
+        document.getElementById('myOrdersBtn').addEventListener('click', () => showSubPage('orders'));
+        document.getElementById('bankCardBtn').addEventListener('click', () => showSubPage('bank'));
+        document.getElementById('withdrawRecordBtn').addEventListener('click', () => showSubPage('withdraw'));
+        document.getElementById('customerServiceBtn').addEventListener('click', () => alert('客服热线: 400-888-6666'));
+        document.getElementById('backFromOrders').addEventListener('click', backToMain);
+        document.getElementById('backFromBank').addEventListener('click', backToMain);
+        document.getElementById('backFromWithdrawRecord').addEventListener('click', backToMain);
+        document.getElementById('saveBankCard').addEventListener('click', saveBankForm);
+        document.getElementById('logoutBtn').addEventListener('click', () => logout());
+        document.getElementById('withdrawActionBtn').addEventListener('click', requestWithdraw);
+    }
+    
+    function initCategoryTabs() {
+        const tabs = document.querySelectorAll('.cat-btn');
+        tabs.forEach(btn => { btn.addEventListener('click', () => { currentCategory = btn.getAttribute('data-cat'); tabs.forEach(t=>t.classList.remove('active')); btn.classList.add('active'); renderGoodsList(); }); });
+    }
+    function initNavigation() {
+        const navItems = document.querySelectorAll('.nav-item');
+        const homeView = document.getElementById('homeView'), profileView = document.getElementById('profileView');
+        function switchView(viewType) {
+            if (viewType === 'home') { homeView.classList.add('active-view'); profileView.classList.remove('active-view'); backToMain(); }
+            else { homeView.classList.remove('active-view'); profileView.classList.add('active-view'); updateBalanceDisplay(); backToMain(); }
+            navItems.forEach(item => item.getAttribute('data-nav')===viewType ? item.classList.add('active') : item.classList.remove('active'));
+        }
+        navItems.forEach(item => item.addEventListener('click', (e) => { e.stopPropagation(); switchView(item.getAttribute('data-nav')); }));
+        switchView('home');
+    }
+    
+    let timerInterval = null;
+    function startRealtimeUpdater() {
+        if(timerInterval) clearInterval(timerInterval);
+        updatePeriodNumber();
+        updateAllCountdowns();
+        timerInterval = setInterval(() => {
+            updatePeriodNumber();
+            updateAllCountdowns();
+            checkAndSettle();
+        }, 1000);
+    }
+    function startMainApp() {
+        loadCurrentUserData();
+        updateBalanceDisplay();
+        renderGoodsList();
+        initCategoryTabs();
+        initNavigation();
+        initMyPageButtons();
+        startRealtimeUpdater();
+        backToMain();
+        setTimeout(() => checkAndSettle(), 500);
+    }
+    function escapeHtml(str) { return str.replace(/[&<>]/g, m=>{if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+    
+    // 登录注册逻辑
+    function login(username, password) {
+        const user = users.find(u => u.username === username && u.password === password);
+        if (user) { sessionStorage.setItem('loggedIn', 'true'); sessionStorage.setItem('currentUser', username); currentUser = username; return true; }
+        return false;
+    }
+    function getCurrentUser() { return sessionStorage.getItem('currentUser') || ''; }
+    function logout() { sessionStorage.clear(); location.reload(); }
+    function generateUserId() { return Math.floor(100000 + Math.random() * 900000).toString(); }
+    function register(username, password, inviteCode) {
+        if (!username || username.length<4 || username.length>16 || !/^[a-zA-Z0-9]{4,16}$/.test(username)) return { success: false, msg: '用户名需为4-16位字母或数字' };
+        if (!password || password.length<6) return { success: false, msg: '密码至少6位' };
+        if (!inviteCode) return { success: false, msg: '请填写邀请码' };
+        const validCodes = ['SHOP2025', 'TEST123', 'VIP888'];
+        if (!validCodes.includes(inviteCode)) return { success: false, msg: '邀请码无效' };
+        if (users.find(u => u.username === username)) return { success: false, msg: '用户名已存在' };
+        const userId = generateUserId();
+        users.push({ username, password, userId, isAgent: false, upline: null, registeredViaInviteCode: inviteCode });
+        saveUsers();
+        return { success: true, msg: '注册成功', userId };
+    }
+    
+    loadGlobalData();
+    document.getElementById('doLoginBtn').addEventListener('click', () => {
+        const u = document.getElementById('loginUsername').value.trim(), p = document.getElementById('loginPassword').value.trim();
+        if(login(u,p)) {
+            document.getElementById('loginOverlay').style.display = 'none';
+            document.getElementById('appContainer').classList.remove('hidden-main');
+            document.getElementById('userNickname').innerText = u;
+            if(!window.appInitialized) { startMainApp(); window.appInitialized=true; }
+        } else document.getElementById('loginErrorMsg').innerText = '用户名或密码错误';
+    });
+    document.getElementById('doRegisterBtn').addEventListener('click', () => {
+        const u = document.getElementById('regUsername').value.trim(), p = document.getElementById('regPassword').value.trim(), code = document.getElementById('regInviteCode').value.trim();
+        const res = register(u,p,code);
+        if(res.success) { alert(res.msg); if(login(u,p)) { document.getElementById('loginOverlay').style.display='none'; document.getElementById('appContainer').classList.remove('hidden-main'); document.getElementById('userNickname').innerText=u; if(!window.appInitialized){ startMainApp(); window.appInitialized=true; } } }
+        else document.getElementById('registerErrorMsg').innerText = res.msg;
+    });
+    document.getElementById('tabLoginBtn').addEventListener('click', () => { document.getElementById('loginFormContainer').style.display='block'; document.getElementById('registerFormContainer').style.display='none'; document.getElementById('tabLoginBtn').classList.add('active'); document.getElementById('tabRegisterBtn').classList.remove('active'); });
+    document.getElementById('tabRegisterBtn').addEventListener('click', () => { document.getElementById('loginFormContainer').style.display='none'; document.getElementById('registerFormContainer').style.display='block'; document.getElementById('tabRegisterBtn').classList.add('active'); document.getElementById('tabLoginBtn').classList.remove('active'); });
+    if(sessionStorage.getItem('loggedIn') === 'true') {
+        currentUser = getCurrentUser();
+        document.getElementById('loginOverlay').style.display = 'none';
+        document.getElementById('appContainer').classList.remove('hidden-main');
+        document.getElementById('userNickname').innerText = currentUser;
+        if(!window.appInitialized) { startMainApp(); window.appInitialized=true; }
+    } else { document.getElementById('loginOverlay').style.display = 'flex'; document.getElementById('appContainer').classList.add('hidden-main'); document.getElementById('tabLoginBtn').click(); }
+</script>
+</body>
+</html>
